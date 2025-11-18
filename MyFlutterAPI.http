@@ -1,0 +1,6 @@
+@MyFlutterAPI_HostAddress = http://localhost:5022
+
+GET {{MyFlutterAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
