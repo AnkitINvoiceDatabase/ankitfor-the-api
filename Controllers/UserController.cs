@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MyFlutterAPI.email;
 using MyFlutterAPI.IServiceuser;
 using MyFlutterAPI.JwtTokan;
 using MyFlutterAPI.Model;
@@ -15,10 +16,12 @@ namespace MyFlutterAPI.Controllers
         private readonly IUserService _userService;
         private readonly IConfiguration _config;
         private readonly JwtToken _jwt;
-        public UserController(IUserService userService, IConfiguration config, JwtToken jwt)
-        {
-            _userService = userService;
+        private readonly Emaildetails _emaildetails;
 
+        public UserController(IUserService userService, IConfiguration config, JwtToken jwt ,Emaildetails emaildetails)
+        {
+            _emaildetails = emaildetails;
+            _userService = userService;
             _config = config;
             _jwt = jwt;
         }
@@ -26,20 +29,29 @@ namespace MyFlutterAPI.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register(Registration model)
         {
-            var userId = await _userService.RegisterUserAsync(model);
 
-            var token = _jwt.GenerateJwtToken(userId.ToString(), model.Email, _config);
-
-            return Ok(new
+            try
             {
-                Message = "Registration successful",
-                Token = token
-            });
+                Random random = new Random();
+                string otp = random.Next(100000, 999999).ToString();
+                if (!_emaildetails.IsValidEmail(model.Email))
+                    return BadRequest("Invalid Email Format");
+                var sendResult = await _emaildetails.SendOtpToEmail(model.Email, otp);
+                if (!sendResult)
+                    return BadRequest("OTP sending failed. Try again.");
+                var userId = await _userService.RegisterUserAsync(model);
+                var token = _jwt.GenerateJwtToken(userId.ToString(), model.Email, _config);
+                return Ok(new
+                {
+                    Message = "Registration successful",
+                    Token = token
+                });
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
         }
-
-
-
-
         [Authorize]
         [HttpGet("profile")]
         public IActionResult GetUserProfile()

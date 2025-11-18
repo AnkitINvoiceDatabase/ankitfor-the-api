@@ -10,7 +10,7 @@
         public decimal? Latitude { get; set; }
         public decimal? Longitude { get; set; }
         public string PasswordHash { get; set; }
-        public string OTP { get; set; }
+        public string? OTP { get; set; }
         public DateTime CreatedDate { get; set; }
     }
 }
