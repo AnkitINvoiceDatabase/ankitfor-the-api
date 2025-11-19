@@ -1,0 +1,168 @@
+CREATE PROCEDURE InsertProduct
+(
+    @CategoryId     INT,
+    @ProductName    NVARCHAR(200),
+    @Description    NVARCHAR(MAX),
+    @ImageUrl       NVARCHAR(500),
+    @Price          DECIMAL(10,2),
+    @Discount       DECIMAL(10,2),
+    @Unit           NVARCHAR(50),
+    @IsActive       BIT
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO Product
+    (
+        CategoryId,
+        ProductName,
+        Description,
+        ImageUrl,
+        Price,
+        Discount,
+        Unit,
+        IsActive,
+        CreatedDate
+    )
+    VALUES
+    (
+        @CategoryId,
+        @ProductName,
+        @Description,
+        @ImageUrl,
+        @Price,
+        @Discount,
+        @Unit,
+        @IsActive,
+        GETDATE()
+    );
+
+    -- Return inserted ProductId
+    SELECT SCOPE_IDENTITY() AS ProductId;
+END;
+CREATE PROCEDURE SP_AdminLogin
+(
+    @UserInput NVARCHAR(200),   -- Email OR Mobile OR Name
+    @Password NVARCHAR(200)
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Step 1: Check user exists
+    IF NOT EXISTS (
+        SELECT 1 FROM AdminDetail
+        WHERE Email = @UserInput
+           OR MobileNo = @UserInput
+           OR Name = @UserInput
+    )
+    BEGIN
+        SELECT 
+            0 AS Success,
+            'Admin not found' AS Message;
+        RETURN;
+    END
+
+    -- Step 2: Check correct role
+    IF NOT EXISTS (
+        SELECT 1 FROM AdminDetail
+        WHERE (Email = @UserInput OR MobileNo = @UserInput OR Name = @UserInput)
+        AND Role = 2
+    )
+    BEGIN
+        SELECT 
+            0 AS Success,
+            'Invalid role' AS Message;
+        RETURN;
+    END
+
+    -- Step 3: Check password
+    IF NOT EXISTS (
+        SELECT 1 FROM AdminDetail
+        WHERE (Email = @UserInput OR MobileNo = @UserInput OR Name = @UserInput)
+        AND Password = @Password
+        AND Role = 2
+    )
+    BEGIN
+        SELECT 
+            0 AS Success,
+            'Invalid password' AS Message;
+        RETURN;
+    END
+
+    -- Step 4: Success → return admin data
+    SELECT 
+        1 AS Success,
+        'Login successful' AS Message,
+        AdminId,
+        Name,
+        Email,
+        MobileNo,
+        Role
+    FROM AdminDetail
+    WHERE (Email = @UserInput OR MobileNo = @UserInput OR Name = @UserInput)
+      AND Password = @Password
+      AND Role = 2;
+END
+INSERT INTO AdminDetail (Name, Email, Password, MobileNo, Role)
+VALUES
+('Amit Sharma',     'amit@example.com',   '12345', '9990001111', 2),
+('Rahul Verma',     'rahul@example.com',  '12345', '9990002222', 2),
+('Neha Patel',      'neha@example.com',   '12345', '9990003333', 2),
+('Sanjay Gupta',    'sanjay@example.com', '12345', '9990004444', 2),
+('Priya Mehta',     'priya@example.com',  '12345', '9990005555', 2);
+
+ALTER TABLE AdminDetail
+ADD CONSTRAINT UQ_AdminDetail_Mobile UNIQUE (MobileNo);
+CREATE PROCEDURE SP_GetAllAdmins
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT AdminId, Name, Email, MobileNo, Role
+    FROM AdminDetail;
+END
+CREATE TABLE Cart(
+    CartId INT IDENTITY PRIMARY KEY,
+    UserId INT,
+    ProductId INT,
+    Quantity INT,
+    Price DECIMAL(18,2),
+);  
+CREATE PROCEDURE SP_AddToCart
+(
+    @UserId INT,
+    @ProductId INT,
+    @Quantity INT
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @Price DECIMAL(10,2);
+
+    -- Get product price
+    SELECT @Price = Price FROM Product WHERE ProductId = @ProductId;
+
+    -- If product already in cart -> update quantity
+    IF EXISTS (SELECT 1 FROM Cart WHERE UserId = @UserId AND ProductId = @ProductId)
+    BEGIN
+        UPDATE Cart
+        SET Quantity = Quantity + @Quantity
+        WHERE UserId = @UserId AND ProductId = @ProductId;
+
+        SELECT 
+            1 AS Status, 
+            'Quantity Updated Successfully' AS Message;
+        RETURN;
+    END
+
+    -- If product not in cart -> insert new record
+    INSERT INTO Cart (UserId, ProductId, Quantity, Price)
+    VALUES (@UserId, @ProductId, @Quantity, @Price);
+
+    SELECT 
+        1 AS Status, 
+        'Product Added To Cart Successfully' AS Message;
+END

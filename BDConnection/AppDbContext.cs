@@ -12,5 +12,9 @@ namespace MyFlutterAPI.BDConnection
         }
 
         public DbSet<Registration> Registrations { get; set; }
+        //public DbSet<ResponseMessage> ResponseMessages { get; set; }
+
+
+
     }
 }

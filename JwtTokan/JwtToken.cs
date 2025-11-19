@@ -14,9 +14,9 @@ namespace MyFlutterAPI.JwtTokan
 
             var claims = new[]
             {
-        new Claim(ClaimTypes.NameIdentifier, userId),
-        new Claim(ClaimTypes.Email, email)
-    };
+                new Claim(ClaimTypes.NameIdentifier, userId),
+                new Claim(ClaimTypes.Email, email)
+            };
 
             var token = new JwtSecurityToken(
                 issuer: _config["JWT:Issuer"],

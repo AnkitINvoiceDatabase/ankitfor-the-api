@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using MyFlutterAPI.email;
 using MyFlutterAPI.IServiceuser;
@@ -63,5 +64,29 @@ namespace MyFlutterAPI.Controllers
                 Email = "ankit@gmail.com"
             });
         }
+
+
+        [Authorize]  // JWT required
+        [HttpPost("AddToCart")]
+        public async Task<IActionResult> AddToCart(AddToCartModel model)
+        {
+            var (msg, status) = await _userService.AddToCartAsync(model);
+
+            return Ok(new
+            {
+                success = status == 1,
+                message = msg
+            });
+        }
+
+
+        [Authorize]
+        [HttpGet("GetProducts")]
+        public IActionResult GetProducts( int userid  )
+        {
+            return null;
+        }
+
+
     }
 }

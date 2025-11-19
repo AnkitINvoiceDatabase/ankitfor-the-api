@@ -42,6 +42,8 @@ builder.Services.AddAuthentication("Bearer")
         };
     });
 
+builder.Services.AddControllersWithViews();
+
 // ---------------------- Build App ----------------------
 var app = builder.Build();
 
@@ -51,8 +53,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=MrfreshUser}/{action=Index}/{id?}"
+);
 app.UseHttpsRedirection();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseRouting();
 
 app.UseAuthentication();   // IMPORTANT
 app.UseAuthorization();
@@ -60,3 +68,4 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+

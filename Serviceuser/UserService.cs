@@ -42,7 +42,32 @@ namespace MyFlutterAPI.Serviceuser
                     newUserId = Convert.ToInt32(result);
             }
 
-            return newUserId;   // अगर नहीं चाहिए तो भी ok
+            return newUserId;   
+        }
+
+
+        public async Task<(string message, int status)> AddToCartAsync(AddToCartModel model)
+        {
+            var userId = new SqlParameter("@UserId", model.UserId);
+            var productId = new SqlParameter("@ProductId", model.ProductId);
+            var quantity = new SqlParameter("@Quantity", model.Quantity);
+
+            var message = new SqlParameter("@Message", SqlDbType.NVarChar, 200)
+            {
+                Direction = ParameterDirection.Output
+            };
+
+            var status = new SqlParameter("@Status", SqlDbType.Int)
+            {
+                Direction = ParameterDirection.Output
+            };
+
+            await _context.Database.ExecuteSqlRawAsync(
+                "EXEC SP_AddToCart @UserId, @ProductId, @Quantity, @Message OUTPUT, @Status OUTPUT",
+                userId, productId, quantity, message, status
+            );
+
+            return (message.Value.ToString(), (int)status.Value);
         }
 
 
